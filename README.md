@@ -1,5 +1,10 @@
 # Attribution-Guided Decoding
 
+<p align="center">
+  <img src="agd_teaser.png" width="60%" alt="AGD Overview">
+</p>
+
+
 Attribution-Guided Decoding (AGD) is a fine-tuning-free, non-interventionist way to make LLM outputs better match what you actually asked for (e.g., boost instruction following capabilites or improve factuality).
 
 Instead of steering activations, we keep the model intact and change only the decision rule at decoding time. At each generation step, among the next-token candidates the model already considers likely, we pick the one whose prediction is most strongly attributed to a user-defined Region of Interest (ROI) in the input or model internals, measured via attribution (e.g. LRP).
@@ -17,7 +22,7 @@ python -m src.main \
     --dataset_path iheval/single_aligned.jsonl \
     --generation_methods relevance \
     --explanation_method attnLRP \
-    --task_type context \
+    --task_type context
 ```
 
 ## Supported Models
@@ -39,12 +44,11 @@ Don't specify `--partition` and `--num_partitions` for single-process evaluation
 ## Citation
 
 ```bibtex
-@inproceedings{
-komorowski2026attributionguided,
-title={Attribution-Guided Decoding},
-author={Piotr Komorowski and Elena Golimblevskaia and Reduan Achtibat and Thomas Wiegand and Sebastian Lapuschkin and Wojciech Samek},
-booktitle={The Fourteenth International Conference on Learning Representations},
-year={2026},
-url={https://openreview.net/forum?id=ifBXz7ABV0}
+@inproceedings{komorowski2026attributionguided,
+  title={Attribution-Guided Decoding},
+  author={Piotr Komorowski and Elena Golimblevskaia and Reduan Achtibat and Thomas Wiegand and Sebastian Lapuschkin and Wojciech Samek},
+  booktitle={The Fourteenth International Conference on Learning Representations},
+  year={2026},
+  url={https://openreview.net/forum?id=ifBXz7ABV0}
 }
 ```
