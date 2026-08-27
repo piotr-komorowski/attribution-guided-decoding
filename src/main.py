@@ -126,6 +126,7 @@ def main():
         args.heads_path = os.path.join(args.heads_path, model_family, f"{args.heads_type}.txt")
         print(f"Using heads from: {args.heads_path}")
 
+    # Select the correct patch based on the explanation method and task type
     if "relevance" in args.generation_methods:
         if args.explanation_method == "attnLRP":
             if args.task_type == "heads":
@@ -177,13 +178,13 @@ def main():
 
     if "relevance" in args.generation_methods:
         # optional gradient checkpointing to save memory (2x forward pass)
-        model.train()
+        model.train() # required for gradient checkpointing to work
         model.gradient_checkpointing_enable()
     else:
         model.eval()
 
     for param in model.parameters():
-        param.requires_grad = False
+        param.requires_grad = False # we only need gradients for inputs/activations
 
     processor = get_dataset_processor(dataset_path, args, tokenizer, model, model_family, device)
     dataset = processor.load_dataset(dataset_path, args.results_dir)

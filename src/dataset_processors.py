@@ -73,6 +73,7 @@ def select_best_token_heads(
             layer = attn_idx // model.config.num_attention_heads
             head_idx = attn_idx % model.config.num_attention_heads
 
+            # Compute relevance for the specific attention head
             act = model.model.layers[layer].self_attn.attn_output
             rel = (act * act.grad).float()
             head_rel = rel[..., head_idx, :]
@@ -103,10 +104,10 @@ def select_best_token(model, input_embeds, last_token_logits, top_indices, relev
         relevance = (input_embeds.grad * input_embeds).float()
         if args.clamp:
             relevance = relevance.clamp(min=0)
-        relevance = relevance.sum(-1)
+        relevance = relevance.sum(-1) # sum over embedding dimension
 
         input_embeds.grad.zero_()
-        relevance_sum = relevance.sum()
+        relevance_sum = relevance.sum() # sum over all tokens
         if relevance_sum <= 0 or torch.isclose(relevance_sum, torch.tensor(0.0)):
             break
 
@@ -146,21 +147,22 @@ def generate_relevance_response(
         if relevance_mask is not None and token_pos > 0:
             relevance_mask = torch.cat([relevance_mask, torch.tensor([0], dtype=torch.int8)])
 
-        if args.entropy > 0.0 and calculate_entropy(probs) < args.entropy:
+        if args.entropy > 0.0 and calculate_entropy(probs) < args.entropy: # entropy-gating
             best_token_id = torch.argmax(probs)
 
         else:
+            # Select valid tokens for comparison
             top_probs, top_indices = torch.topk(probs, args.n_logits)
             keep_mask = top_probs >= args.p
             keep_mask[0] = True  # always keep the top token
             top_probs, top_indices = top_probs[keep_mask], top_indices[keep_mask]
 
-            if relevance_mask is not None:
+            if relevance_mask is not None: # context-based relevance
                 best_token_id, token_count = select_best_token(
                     model, input_embeds, output_logits[0, -1], top_indices, relevance_mask, args
                 )
                 token_count_stats += token_count
-            elif attn_indexes is not None:
+            elif attn_indexes is not None: # attention-heads-based relevance
                 best_token_id = select_best_token_heads(
                     model, input_embeds, output_logits[0, -1], top_indices, attn_indexes, args
                 )
